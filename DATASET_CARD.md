@@ -12,7 +12,13 @@
 
 ## 1. 语料
 
-来源为一批古生物学全文文献（PDF 经结构化后的段落数组 + NER 槽位），不是本仓库内容。
+来源为一批古生物学全文文献（PDF 经结构化后的段落数组 + NER 槽位）。
+**这部分全文随仓发布**：`data/corpus/mh03_corpus_chunks.jsonl.gz`，1000 篇 / 42,584 段 /
+4277 块（1200 token 滑窗），解压后约 25 MB。原始 PDF 不含在内；文献只用内部编号
+（`Doc 001` … `Doc 1000`）标识，标题、作者、DOI 不在发布范围内。
+
+每条 chunk：`{chunk_id, doc, pids, n_words, text}`。`pids` 是原文献内的段落号，
+相邻块因滑窗而共享段落；`doc` 与题目里的 `gold_docs` 对应，用来把题与证据接回语料。
 
 硬门槛（缺一不入池）：
 
@@ -124,7 +130,28 @@ identified」表明该年代归属是作者明确质疑的旧观点）。400 →
 
 ## 8. 许可与出处
 
-- 数据（`data/`、`examples/`）：CC BY 4.0；代码（`eval/`）：MIT。
-- `evidence_sent` 为单句引用，仅作标注溯源之用，不构成对第三方语料的重分发；
-  单句著作权仍属原出版方与作者。
-- `gold_docs` 为内部文档编号，对应的全文不在本仓库内。
+分三档，因为三类材料的所有权不同：
+
+| 材料 | 条款 |
+|---|---|
+| 题目、gold、年代、标注（`data/*.jsonl`） | CC BY 4.0，需署名 |
+| 代码（`eval/`） | MIT |
+| 语料全文（`data/corpus/`）与 `evidence_sent` 引用句 | **仅限研究用途**。文字版权属原出版方与作者，本仓库不授予任何许可；随仓发布只为让指标可复现。不得单独再分发，不得商用。 |
+
+我们不持有这 1000 篇文献的权利，也无法转授。若你是权利人并要求撤下某篇，
+请在 issue 中提出：该文献及依赖它的题目会被一并撤回，变动记入
+`data/corpus/CHANGES.md`。
+
+**已知缺口**：704 条证据句中有 **62 条（8.8%）** 无法在发布的分块语料中逐字找到 ——
+它们引自最终分块未保留的段落。`evidence_sent` 字段本身仍在，但这 62 条的原文出处
+无法在本仓库内复核。`python eval/validate.py` 会打出这个数（642 / 704）。
+
+## 9. 自检
+
+```bash
+python eval/validate.py    # 规模、答案一致性、age_ma 方向、证据句覆盖率
+python eval/evaluate.py --pred examples/sample_predictions.jsonl --by-subtype
+```
+
+`validate.py` 的结构性断言：311 题 / 399 候选 / 1000 篇 / 4277 块；`answer` 必属于
+`subject`；`answer` 必是 `direction` 所指的 `age_ma` 极值；gold 的 id 全部能在候选池里找到。

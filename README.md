@@ -19,6 +19,9 @@ whether that actually helps.
 EM / F1 / P / R with the reference token-level scorer included
 ```
 
+The retrieval corpus (1000 papers → 42 584 paragraphs → 4277 chunks) ships with the
+benchmark, so every number in this README can be reproduced end to end.
+
 ---
 
 ## What is in this repository
@@ -27,11 +30,39 @@ EM / F1 / P / R with the reference token-level scorer included
 |---|---|
 | `data/mh03_gold_311.jsonl` | The evaluation set (311 questions). This is the set used for all reported numbers. |
 | `data/mh03_candidates_399.jsonl` | The candidate pool from the construction pass (399 questions, includes the `overlap` type). Shares the `id` space with the gold set but uses the earlier question template — see the note below. |
+| `data/corpus/mh03_corpus_chunks.jsonl.gz` | The retrieval corpus: 1000 documents, 4277 chunks (1200-token sliding window), gzip'd JSONL, 7.5 MB. |
+| `data/corpus/docs.jsonl` | Per-document index: `doc`, `n_chunks`, `n_words`, `paras`. |
 | `data/stats.json` | Counts and corpus statistics. |
 | `eval/metrics.py` | The reference scorer (`normalize` / `compute_metrics`), unchanged. |
 | `eval/evaluate.py` | CLI that scores a prediction file. |
+| `eval/validate.py` | Re-runs every structural check reported below. |
 | `examples/sample_predictions.jsonl` | Prediction-file format example. |
 | `DATASET_CARD.md` | Construction pipeline, quality gates, known limitations (Chinese). |
+
+### The corpus
+
+`mh03_corpus_chunks.jsonl.gz` is what the retriever actually indexes: the full text of the
+1000 selected papers, split into 1200-token chunks with a sliding window. Each record is
+
+```json
+{"chunk_id": "c00000", "doc": "Doc 001", "pids": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+ "n_words": 915, "text": "Upper Devonian (Famennian—D 2/3), Sosna River, Orel, Russia. ..."}
+```
+
+* `doc` links a chunk to `gold_docs` in the question files, so the benchmark is self-contained.
+* `pids` are paragraph indices inside the source document; chunks overlap, so consecutive
+  chunks share paragraph ids.
+* Documents are identified only by their internal id (`Doc 001` … `Doc 1000`). The original
+  PDFs are **not** included, and titles/DOIs are not stored, so the corpus cannot be traced
+  back to a publisher record from this repository alone.
+
+```bash
+python - <<'PY'
+import gzip, json
+rows = [json.loads(l) for l in gzip.open("data/corpus/mh03_corpus_chunks.jsonl.gz", "rt")]
+print(len(rows), "chunks,", len({r["doc"] for r in rows}), "documents")
+PY
+```
 
 ### `gold_311` vs `candidates_399`
 
@@ -188,41 +219,51 @@ are in `DATASET_CARD.md`.
 
 ## Limitations
 
-1. **The corpus is not included.** Source documents are third-party published papers. Only
-   the questions, the normalised ages, and the short evidence sentences that justify each
-   answer are released. `gold_docs` ids are therefore opaque outside our own index; treat
-   the evidence sentences as the operative grounding.
-2. **`overlap` questions are not in the gold set**, though they are in the candidate pool.
+1. **The corpus is provided, the PDFs are not, and documents are anonymous.** The 1000
+   papers are identified only by an internal id; titles, authors and DOIs are not part of
+   the release, so a claim cannot be checked against the publisher's version of the paper
+   from this repository alone. See the licensing section before redistributing the corpus.
+2. **62 of the 704 evidence sentences are not in the released chunk set.** 642 (91.2 %)
+   can be found verbatim in the chunks of the document they are attributed to; the
+   remaining 62 come from passages that the final 1000-document chunking did not retain.
+   Run `python eval/validate.py` to reproduce that number. Quote-level grounding for those
+   items still exists in `evidence_sent`, but not in the corpus shipped here.
+3. **`overlap` questions are not in the gold set**, though they are in the candidate pool.
    Deciding "is the Lochkovian inside the Devonian?" needs chronostratigraphic hierarchy
    knowledge that the evidence sentence alone does not contain, which made the type a
    poor fit for a short-answer benchmark. It is still available in
    `mh03_candidates_399.jsonl` for anyone who wants it.
-3. **Granularity is uneven.** A question may compare `Triassic` with `Anisian` (coarse vs
+4. **Granularity is uneven.** A question may compare `Triassic` with `Anisian` (coarse vs
    fine). Statements that could flip after coarsening were rejected during construction,
    but the residual asymmetry is real.
-4. **Name extraction is regex-based.** Units whose names start with `d'`, or that were
+5. **Name extraction is regex-based.** Units whose names start with `d'`, or that were
    broken by PDF layout, were rejected; a small number of usable entities are missing for
    that reason.
-5. **Readability is not correctness.** The readability gate shows that the evidence
+6. **Readability is not correctness.** The readability gate shows that the evidence
    suffices for a reader, not that the gold answer matches the geological consensus. Gold
    correctness rests on re-derivation against the ICS table plus the raw text.
-6. **311 questions is small.** Subtype-level differences below ~3 pp are inside the noise
+7. **311 questions is small.** Subtype-level differences below ~3 pp are inside the noise
    floor for this size (8-word answers give roughly ±0.03 on F1).
 
 ---
 
 ## Licensing
 
-* **Data** (`data/`, `examples/`) — [CC BY 4.0](LICENSE). Attribution required.
-* **Code** (`eval/`) — [MIT](LICENSE-CODE).
-* **Third-party text** — the `evidence_sent` fields are single-sentence quotations from
-  published papers, included as annotation provenance for research use. They are **not**
-  a redistribution of the source corpus, and no article's full text appears here.
-  Copyright in those sentences remains with the original publishers and authors; if you
-  reuse them beyond research, clear the rights yourself.
+Three tiers, because the three kinds of material are not ours in the same way:
 
-If you believe a quoted sentence should not appear here, open an issue and it will be
-removed or paraphrased.
+| Material | Terms |
+|---|---|
+| **Questions, gold answers, ages, annotations** (`data/*.jsonl`) | [CC BY 4.0](LICENSE) — attribution required. |
+| **Code** (`eval/`) | [MIT](LICENSE-CODE). |
+| **Corpus text** (`data/corpus/`) and **`evidence_sent` quotes** | **Research use only.** No license is granted over this text: copyright remains with the original publishers and authors. It is redistributed here as the retrieval substrate of the benchmark, so that results can be reproduced. Do not re-publish it as a standalone corpus, and do not use it commercially. |
+
+We do not hold rights to the 1000 source papers and cannot grant them. If you are a rights
+holder and want a document removed, open an issue — the document and every question that
+depends on it will be withdrawn, and the affected counts will be documented in
+`data/corpus/CHANGES.md`.
+
+If you only need the benchmark and not the retrieval corpus, `data/mh03_gold_311.jsonl`
+plus the evidence sentences are the parts covered by CC BY 4.0.
 
 ---
 
@@ -234,7 +275,7 @@ removed or paraphrased.
                   Palaeontology Literature},
   author       = {Liu, Gongjiang},
   year         = {2026},
-  howpublished = {\url{https://github.com/<your-account>/paleo-mh03}},
+  howpublished = {\url{https://github.com/John090928/paleo-mh03}},
   note         = {311 questions, 704 evidence sentences, 1000-document corpus}
 }
 ```
@@ -258,5 +299,11 @@ python eval/evaluate.py --pred your_predictions.jsonl --by-subtype
 **重要提醒**：词袋 F1 对短答案天然友好，答错实体也可能拿到 0.4 分，因此**必须与 EM 并列报告**；
 311 题的规模下，3 个百分点以内的差异不具备解释力。
 
+若只想要测试集、不需要检索语料，`data/mh03_gold_311.jsonl` 与其中的证据句采用 CC BY 4.0。
+
 `mh03_candidates_399.jsonl` 是构造阶段的候选池，与 gold 共用 `id` 但不共用题面模板
-（311 个 id 中有 115 个的方向被改写），不要混用。语料全文属第三方版权，未随仓库分发。
+（311 个 id 中有 115 个的方向被改写），不要混用。
+
+`data/corpus/` 是 1000 篇文献的分块语料（4277 块），随仓发布以便复现指标；这部分文字版权属
+原出版方，**仅限研究用途，不得单独再分发或商用**。另需注意：704 条证据句中有 62 条不在该语料内
+（来自最终分块未保留的段落），可用 `python eval/validate.py` 复核。
