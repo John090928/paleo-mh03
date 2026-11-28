@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use Paleo-MH03, please cite it as below."
+title: "Paleo-MH03: A Cross-Document Temporal Reasoning Benchmark for the Palaeontology Literature"
+abstract: >-
+  311 multiple-choice questions that compare the geological age of fossil genera or
+  stratigraphic units described in different papers, together with 704 verified evidence
+  sentences and the reference token-level scorer.
+authors:
+  - family-names: Liu
+    given-names: Gongjiang
+version: 1.0.0
+date-released: 2026-11-28
+license: CC-BY-4.0
+keywords:
+  - palaeontology
+  - temporal reasoning
+  - question answering
+  - retrieval-augmented generation
+  - benchmark
+repository-code: "https://github.com/<your-account>/paleo-mh03"

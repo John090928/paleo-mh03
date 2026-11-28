@@ -1,0 +1,60 @@
+{
+ "name": "Paleo-MH03",
+ "gold": {
+  "n_questions": 311,
+  "subtype": {
+   "order2": 135,
+   "genus_order2": 94,
+   "order3": 82
+  },
+  "answer_pos": {
+   "B": 117,
+   "A": 112,
+   "null": 82
+  },
+  "direction": {
+   "older": 196,
+   "younger": 115
+  },
+  "n_choices": {
+   "2": 229,
+   "3": 82
+  },
+  "evidence_sent_per_q": {
+   "2": 229,
+   "3": 82
+  },
+  "n_evidence_sent": 704,
+  "n_gold_docs_referenced": 394,
+  "answer_len_words": {
+   "min": 1,
+   "median": 2,
+   "mean": 1.87,
+   "max": 4
+  },
+  "n_with_acceptable": 229
+ },
+ "candidates": {
+  "n_questions": 399,
+  "subtype": {
+   "order2": 139,
+   "genus_order2": 113,
+   "order3": 91,
+   "overlap": 56
+  },
+  "annot_verdict": {
+   "pass": 399
+  },
+  "note": "candidate pool produced before the final evaluation set; same subject pairs / same id space, but the question template differs (direction may be flipped), so answers may differ from the gold set. Contains the `overlap` type that is absent from the 311-item evaluation set.",
+  "n_answer_flipped_vs_gold": 115
+ },
+ "corpus": {
+  "n_documents": 1000,
+  "n_tokens": 4132836,
+  "n_words": 3061360,
+  "n_chunks_1200tok": 3444,
+  "n_sentence_index": 15387,
+  "n_documents_cited": 447,
+  "source": "1000 full-text paleontology papers selected from a 3,275-paper in-house corpus; full text is NOT redistributed with this release."
+ }
+}
