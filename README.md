@@ -182,22 +182,7 @@ names the *wrong* entity still collects partial credit for shared tokens
 
 ---
 
-## Reference numbers
 
-GLM-4-9B as the reader, the same prompt on every row, 311 questions:
-
-| Method | Evidence per query | EM | F1 |
-|---|---|---|---|
-| Flat chunks, bge-m3 index | ~37 k characters | 45.98 | 56.60 |
-| Evidence cards, bge-m3 index | ~1.5 k characters | 59.16 | 67.06 |
-| Evidence cards + time normalisation, bge-m3 | ~1.8 k characters | 72.03 | 77.94 |
-| Evidence cards + time normalisation, PaleoSTE | ~1.8 k characters | 70.42 | 76.66 |
-
-The gap between row 1 and row 3 is the point of the benchmark: the reader gets *less*
-text and answers more questions correctly. See `DATASET_CARD.md` for how these were
-produced and for the caveats attached to them.
-
----
 
 ## Construction in one paragraph
 
